@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://qa-portfolio-597e.apps.grok.bot/sitemap.xml
