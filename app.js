@@ -1,16 +1,3 @@
-const DESIGNS = {
-  1: { name: "01 · Obsidian Staff Engineer", themeColor: "#09090b" },
-  2: { name: "02 · Swiss Editorial Light", themeColor: "#ffffff" },
-  3: { name: "03 · Midnight Glass Architect", themeColor: "#07111f" },
-  4: { name: "04 · Playwright CLI Native", themeColor: "#0b1220" },
-  5: { name: "05 · Executive Split-Screen", themeColor: "#111111" },
-  6: { name: "06 · Modern Bento Grid", themeColor: "#f4f6fb" },
-  7: { name: "07 · Warm Ivory Consultant", themeColor: "#f6f1e7" },
-  8: { name: "08 · QA Systems Blueprint", themeColor: "#071525" },
-  9: { name: "09 · Ultra-Clean Web Dossier", themeColor: "#fafafa" },
-  10: { name: "10 · Indigo Spotlight Studio", themeColor: "#120b2e" },
-};
-
 const navToggle = document.querySelector(".nav-toggle");
 const siteNav = document.querySelector("#site-nav");
 const filterChips = document.querySelectorAll(".filter-chip");
@@ -24,80 +11,14 @@ const closeCertificateButton = document.querySelector("[data-close-certificate]"
 const prevCertificateButton = document.querySelector("[data-cert-prev]");
 const nextCertificateButton = document.querySelector("[data-cert-next]");
 const certificateCards = [...document.querySelectorAll("#certifications .cert-card")];
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let currentCertificateIndex = 0;
-const themeColor = document.querySelector('meta[name="theme-color"]');
-const designButtons = document.querySelectorAll("[data-design-option]");
-const designName = document.querySelector("#design-bar-name");
-const designCopy = document.querySelector("#design-copy");
-
-function clampDesign(value) {
-  const design = Number(value);
-  return design >= 1 && design <= 10 ? design : 1;
-}
-
-function currentDesign() {
-  return clampDesign(document.documentElement.dataset.design);
-}
-
-function designUrl(design) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("design", String(design));
-  return url;
-}
-
-function applyDesign(design, updateHistory) {
-  const next = clampDesign(design);
-  const meta = DESIGNS[next];
-  document.documentElement.dataset.design = String(next);
-  localStorage.setItem("design", String(next));
-  themeColor.setAttribute("content", meta.themeColor);
-  designName.textContent = meta.name;
-
-  designButtons.forEach((button) => {
-    const active = Number(button.dataset.designOption) === next;
-    button.setAttribute("aria-pressed", String(active));
-    button.classList.toggle("is-active", active);
-  });
-
-  if (updateHistory) {
-    history.replaceState({}, "", designUrl(next));
-  }
-}
 
 function closeNav() {
   siteNav.classList.remove("is-open");
   navToggle.setAttribute("aria-expanded", "false");
   navToggle.setAttribute("aria-label", "Open menu");
 }
-
-applyDesign(currentDesign(), false);
-
-designButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    applyDesign(button.dataset.designOption, true);
-  });
-});
-
-designCopy.addEventListener("click", async () => {
-  const link = designUrl(currentDesign()).toString();
-  try {
-    await navigator.clipboard.writeText(link);
-    designCopy.textContent = "Copied";
-    window.setTimeout(() => {
-      designCopy.textContent = "Copy link";
-    }, 1400);
-  } catch {
-    designCopy.textContent = "Copy failed";
-    window.setTimeout(() => {
-      designCopy.textContent = "Copy link";
-    }, 1400);
-  }
-});
-
-window.addEventListener("popstate", () => {
-  const fromQuery = new URLSearchParams(window.location.search).get("design");
-  applyDesign(fromQuery || currentDesign(), false);
-});
 
 navToggle.addEventListener("click", () => {
   const isOpen = siteNav.classList.toggle("is-open");
@@ -213,4 +134,78 @@ certificateDialog.addEventListener("keydown", (event) => {
     event.preventDefault();
     showCertificate(currentCertificateIndex + 1);
   }
+});
+
+const spotlightCards = document.querySelectorAll(
+  ".about-copy, .about-aside, .about-pillar, .approach-card, .capability-card, .timeline-card, .cert-card, .contact-panel, .portrait-frame"
+);
+
+spotlightCards.forEach((card) => {
+  card.classList.add("spotlight-card");
+  card.addEventListener("pointermove", (event) => {
+    if (reduceMotion.matches) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
+    card.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
+  });
+});
+
+const revealNodes = document.querySelectorAll(
+  ".hero, .stack-marquee, .section, .about-pillar, .approach-card, .capability-card, .timeline-item, .cert-card"
+);
+
+revealNodes.forEach((node) => node.classList.add("reveal"));
+
+function revealNode(node) {
+  node.classList.add("is-visible");
+}
+
+function revealVisible() {
+  const viewportBottom = window.innerHeight - 24;
+  revealNodes.forEach((node) => {
+    if (reduceMotion.matches) {
+      revealNode(node);
+      return;
+    }
+    if (node.classList.contains("is-visible")) return;
+    const rect = node.getBoundingClientRect();
+    const inView = rect.bottom > 48 && rect.top < viewportBottom;
+    if (inView) revealNode(node);
+  });
+}
+
+if ("IntersectionObserver" in window) {
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting || entry.intersectionRatio > 0) {
+          revealNode(entry.target);
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0, rootMargin: "80px 0px 80px 0px" }
+  );
+
+  revealNodes.forEach((node) => revealObserver.observe(node));
+}
+
+revealVisible();
+document.documentElement.classList.add("reveal-ready");
+
+window.addEventListener("scroll", revealVisible, { passive: true });
+window.addEventListener("resize", revealVisible);
+window.addEventListener("hashchange", () => {
+  window.requestAnimationFrame(revealVisible);
+});
+
+siteNav.querySelectorAll('a[href^="#"]').forEach((link) => {
+  link.addEventListener("click", () => {
+    window.setTimeout(revealVisible, 40);
+    window.setTimeout(revealVisible, 280);
+  });
+});
+
+reduceMotion.addEventListener("change", () => {
+  revealVisible();
 });

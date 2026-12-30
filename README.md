@@ -2,7 +2,7 @@
 
 Personal portfolio for Sanwal Farooq, Lead SQA Engineer.
 
-Preview a design with `?design=1` through `?design=10`.
+The production design is Executive Split-Screen with the Swishtag Neon gradient.
 
 ## Local preview
 
